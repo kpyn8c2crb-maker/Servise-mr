@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services Mauritanie – خدمات موريتانيا</title>
+<meta name="description" content="Annuaire des artisans et services en Mauritanie : plombiers, électriciens, caméras de surveillance, livraison, cours. Contactez-les par appel ou WhatsApp.">
+<style>
+:root{--bg:#f7f4ec;--card:#fff;--ink:#1c2620;--muted:#6a746d;--line:#e2ddcf;--green:#0f5a45;--gold:#d99a1e;--wa:#1f9d55;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#10181a;--card:#182326;--ink:#eef2ee;--muted:#9aa8a2;--line:#2a3a3d;--green:#3fb58d;--gold:#e6ac3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:0 16px 80px}
+header{padding:22px 0 8px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px;color:var(--green);letter-spacing:-.01em}
+header .ar{font-size:22px;color:var(--gold);font-weight:700}
+.lead{color:var(--muted);margin:2px 0 16px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filters .search{grid-column:1/-1}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.count{color:var(--muted);font-size:14px;margin:14px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 2px;font-size:17px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.card p{margin:6px 0 10px}
+.actions{display:flex;gap:8px}
+.btn{flex:1;text-align:center;text-decoration:none;font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px;cursor:pointer;color:#fff;background:var(--green)}
+.btn.wa{background:var(--wa)}
+.btn.gold{background:var(--gold);color:#1b1400;width:100%;margin-top:8px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-top:22px}
+summary{cursor:pointer;font-weight:700;padding:12px 0;color:var(--green)}
+form label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
+.msg{min-height:1.3em;font-size:14px;margin:8px 0}
+.msg.err{color:#c0392b}.msg.ok{color:var(--green);font-weight:600}
+footer{color:var(--muted);font-size:13px;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Services Mauritanie</h1><span class="ar" lang="ar" dir="rtl">خدمات موريتانيا</span></header>
+  <p class="lead">Trouvez un artisan ou un professionnel près de chez vous et contactez-le directement.</p>
+
+  <div class="filters">
+    <input class="search" id="q" type="search" placeholder="Rechercher : plombier, caméra, taxi…" aria-label="Rechercher">
+    <select id="cat" aria-label="Catégorie"><option value="">Toutes les catégories</option></select>
+    <select id="city" aria-label="Ville"><option value="">Toutes les villes</option></select>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div id="list"></div>
+
+  <details id="add">
+    <summary>Proposer mon service (gratuit)</summary>
+    <form id="form" novalidate>
+      <label for="name">Votre nom ou celui de l'entreprise</label>
+      <input id="name" maxlength="60" autocomplete="name">
+      <label for="title">Votre service</label>
+      <input id="title" maxlength="80" placeholder="Ex. : Installation de caméras de surveillance">
+      <label for="category">Catégorie</label>
+      <select id="category"></select>
+      <label for="fcity">Ville</label>
+      <select id="fcity"></select>
+      <label for="phone">Téléphone (WhatsApp de préférence)</label>
+      <input id="phone" type="tel" inputmode="tel" placeholder="Ex. : 22 33 44 55" autocomplete="tel">
+      <label for="desc">Description (facultatif)</label>
+      <textarea id="desc" rows="3" maxlength="400"></textarea>
+      <div class="hp" aria-hidden="true"><label>Site web<input id="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="msg" id="msg" role="alert"></p>
+      <button class="btn gold" type="submit" id="send">Envoyer mon annonce</button>
+      <p class="lead" style="font-size:13px;margin-top:10px">Votre annonce est vérifiée avant d'être publiée.</p>
+    </form>
+  </details>
+  <footer>Les annonces sont publiées par leurs auteurs. Vérifiez toujours le prix et le travail avant de payer.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtPhone=p=>"+222 "+p.slice(3).replace(/(\d{2})(?=\d)/g,"$1 ");
+let timer;
+async function meta(){
+  const m=await (await fetch("/api/meta")).json();
+  const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
+  $("cat").innerHTML+=opt(m.categories); $("city").innerHTML+=opt(m.cities);
+  $("category").innerHTML=opt(m.categories); $("fcity").innerHTML=opt(m.cities);
+}
+async function load(){
+  const qs=new URLSearchParams({q:$("q").value,category:$("cat").value,city:$("city").value});
+  try{
+    const r=await fetch("/api/listings?"+qs); const j=await r.json();
+    const l=j.listings;
+    $("count").textContent=l.length?l.length+" résultat"+(l.length>1?"s":""):"";
+    $("list").innerHTML=l.length?l.map(x=>`
+      <article class="card">
+        <h3>${esc(x.title)}</h3>
+        <div>${esc(x.name)}</div>
+        <div class="tags"><span class="tag">${esc(x.category)}</span><span class="tag">${esc(x.city)}</span></div>
+        ${x.description?`<p>${esc(x.description)}</p>`:""}
+        <div class="actions">
+          <a class="btn" href="tel:+${x.phone}">Appeler ${esc(fmtPhone(x.phone))}</a>
+          <a class="btn wa" href="https://wa.me/${x.phone}" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+      </article>`).join(""):'<p class="empty">Aucun service trouvé pour le moment.<br>Soyez le premier à proposer le vôtre ci-dessous.</p>';
+  }catch(e){ $("list").innerHTML='<p class="empty">Chargement impossible. Réessayez.</p>'; }
+}
+["cat","city"].forEach(id=>$(id).onchange=load);
+$("q").oninput=()=>{clearTimeout(timer);timer=setTimeout(load,300)};
+$("form").onsubmit=async e=>{
+  e.preventDefault(); const msg=$("msg"); msg.className="msg"; msg.textContent="";
+  $("send").disabled=true;
+  try{
+    const r=await fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      name:$("name").value,title:$("title").value,category:$("category").value,city:$("fcity").value,
+      phone:$("phone").value,description:$("desc").value,website:$("website").value})});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"Erreur");
+    msg.className="msg ok"; msg.textContent="Merci ! Votre annonce sera publiée après vérification.";
+    $("form").reset();
+  }catch(x){ msg.className="msg err"; msg.textContent=x.message||"Envoi impossible. Réessayez."; }
+  $("send").disabled=false;
+};
+meta().then(load);
+</script>
+</body>
+</html>
